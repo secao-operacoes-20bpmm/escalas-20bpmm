@@ -1,0 +1,25 @@
+{
+  "name": "Sistema de Escalas - 20º BPM/M",
+  "short_name": "Escalas 20º",
+  "description": "Gestão de Escalas, Solicitações e Frequência - 20º BPM/M",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1f2937",
+  "theme_color": "#1f2937",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
