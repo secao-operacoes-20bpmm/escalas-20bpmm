@@ -22,7 +22,7 @@
       height: 100%;
       overflow: hidden;
       background-color: #1f2937;
-      font-family: Arial, Helvetica, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
     }
     #tela-carregando {
       position: fixed;
@@ -46,6 +46,7 @@
       animation: girar 0.8s linear infinite;
     }
     @keyframes girar { to { transform: rotate(360deg); } }
+
     iframe#appFrame {
       width: 100%;
       height: 100vh;
@@ -54,6 +55,126 @@
       display: block;
       background: #ffffff;
     }
+
+    /* Tela de Acesso Rápido / Biometria */
+    #overlay-biometria {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.96);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 25;
+    }
+    .card-bio {
+      width: 100%;
+      max-width: 360px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+    .card-bio img {
+      width: 78px;
+      height: 78px;
+      border-radius: 16px;
+      margin-bottom: 12px;
+      object-fit: cover;
+    }
+    .card-bio h2 {
+      font-size: 18px;
+      color: #111827;
+      margin-bottom: 4px;
+    }
+    .card-bio .usuario-salvo {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1d4ed8;
+      margin-bottom: 18px;
+    }
+    .btn-bio-principal {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 16px;
+      background: #111827;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-bio-principal:active { opacity: 0.9; }
+    .btn-bio-sec {
+      width: 100%;
+      margin-top: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: #f9fafb;
+      color: #1f2937;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .links-bio {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      font-size: 12px;
+    }
+    .links-bio button {
+      background: none;
+      border: none;
+      color: #6b7280;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .msg-bio-erro {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #dc2626;
+      min-height: 16px;
+    }
+
+    /* Barra inferior para ativar biometria após o 1º login */
+    #barra-ativar-bio {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 14px;
+      max-width: 440px;
+      margin: 0 auto;
+      background: #111827;
+      color: #ffffff;
+      border: 1px solid #374151;
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+      display: none;
+      z-index: 30;
+    }
+    .barra-bio-titulo { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .barra-bio-sub { font-size: 12px; color: #d1d5db; margin-bottom: 10px; }
+    .barra-bio-acoes { display: flex; gap: 8px; }
+    .barra-bio-acoes button {
+      flex: 1;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-ativar-sim { background: #2563eb; color: #ffffff; }
+    .btn-ativar-nao { background: #374151; color: #e5e7eb; }
   </style>
 </head>
 <body>
@@ -61,6 +182,40 @@
     <div class="spinner"></div>
     <div style="font-weight:bold; font-size:15px;">Sistema de Escalas - 20º BPM/M</div>
     <div style="font-size:12px; color:#9ca3af;">Carregando aplicativo...</div>
+  </div>
+
+  <!-- Overlay de Login Rápido / Biometria -->
+  <div id="overlay-biometria">
+    <div class="card-bio">
+      <img src="./icon.png" alt="20º BPM/M">
+      <h2>Sistema de Escalas</h2>
+      <div class="usuario-salvo" id="bioNomeUsuario"></div>
+
+      <button type="button" class="btn-bio-principal" id="btnEntrarRapido" onclick="acaoEntrarRapido()">
+        <span id="txtBtnEntrarRapido">Entrar com Biometria</span>
+      </button>
+
+      <button type="button" class="btn-bio-sec" id="btnAtivarBioNoCard" style="display:none;" onclick="cadastrarBiometriaDispositivo()">
+        Ativar Digital / Face ID
+      </button>
+
+      <div class="msg-bio-erro" id="bioMsgErro"></div>
+
+      <div class="links-bio">
+        <button type="button" onclick="usarSenhaManual()">Usar senha</button>
+        <button type="button" onclick="esquecerAcessoSalvo()">Esquecer aparelho</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Banner de oferta de biometria após salvar senha -->
+  <div id="barra-ativar-bio">
+    <div class="barra-bio-titulo">Ativar login por Biometria?</div>
+    <div class="barra-bio-sub">Use sua digital ou Face ID para entrar direto nos próximos acessos.</div>
+    <div class="barra-bio-acoes">
+      <button type="button" class="btn-ativar-sim" onclick="cadastrarBiometriaDispositivo()">Ativar agora</button>
+      <button type="button" class="btn-ativar-nao" onclick="fecharBarraBiometria()">Agora não</button>
+    </div>
   </div>
 
   <iframe
@@ -71,6 +226,44 @@
   ></iframe>
 
   <script>
+    var CHAVE_STORAGE = 'escalas20_acesso_v1';
+    var janelaGas = null;
+    var origemGas = '';
+    var loginPendente = null;
+    var suportaBioPlataforma = false;
+
+    function codificarUtf8(str) {
+      return btoa(unescape(encodeURIComponent(String(str || ''))));
+    }
+    function decodificarUtf8(b64) {
+      return decodeURIComponent(escape(atob(String(b64 || ''))));
+    }
+    function bufferParaBase64(buf) {
+      var bytes = new Uint8Array(buf);
+      var bin = '';
+      for (var i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    }
+    function base64ParaBuffer(b64) {
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    function lerAcessoSalvo() {
+      try {
+        var raw = localStorage.getItem(CHAVE_STORAGE);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+    function gravarAcessoSalvo(obj) {
+      try { localStorage.setItem(CHAVE_STORAGE, JSON.stringify(obj)); } catch (e) {}
+    }
+    function removerAcessoSalvo() {
+      try { localStorage.removeItem(CHAVE_STORAGE); } catch (e) {}
+    }
+
     function esconderCarregamento() {
       var el = document.getElementById('tela-carregando');
       if (el) {
@@ -79,6 +272,186 @@
       }
     }
     setTimeout(esconderCarregamento, 8000);
+
+    function verificarSuporteBiometria() {
+      if (!window.PublicKeyCredential || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+        return Promise.resolve(false);
+      }
+      return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function() { return false; });
+    }
+
+    function mostrarOverlayAcessoRapido() {
+      var salvo = lerAcessoSalvo();
+      if (!salvo || !salvo.re || !salvo.s) return;
+
+      document.getElementById('bioNomeUsuario').textContent = salvo.nome || salvo.re;
+      document.getElementById('bioMsgErro').textContent = '';
+
+      var txtBtn = document.getElementById('txtBtnEntrarRapido');
+      var btnAtivar = document.getElementById('btnAtivarBioNoCard');
+
+      if (salvo.credId) {
+        txtBtn.textContent = 'Entrar com Biometria';
+        btnAtivar.style.display = 'none';
+      } else {
+        txtBtn.textContent = 'Entrar sem digitar senha';
+        btnAtivar.style.display = suportaBioPlataforma ? 'block' : 'none';
+      }
+
+      document.getElementById('overlay-biometria').style.display = 'flex';
+    }
+
+    function enviarLoginParaGas(salvo) {
+      var payload = {
+        tipo: 'ESCALAS_AUTO_LOGIN',
+        re: salvo.re,
+        senha: decodificarUtf8(salvo.s)
+      };
+      document.getElementById('overlay-biometria').style.display = 'none';
+
+      if (janelaGas && origemGas) {
+        janelaGas.postMessage(payload, origemGas);
+      } else {
+        loginPendente = payload;
+      }
+    }
+
+    function acaoEntrarRapido() {
+      var salvo = lerAcessoSalvo();
+      if (!salvo || !salvo.re || !salvo.s) {
+        usarSenhaManual();
+        return;
+      }
+
+      if (!salvo.credId) {
+        enviarLoginParaGas(salvo);
+        return;
+      }
+
+      document.getElementById('bioMsgErro').textContent = '';
+      var challenge = new Uint8Array(32);
+      crypto.getRandomValues(challenge);
+
+      navigator.credentials.get({
+        publicKey: {
+          challenge: challenge,
+          rpId: window.location.hostname,
+          allowCredentials: [{
+            type: 'public-key',
+            id: base64ParaBuffer(salvo.credId),
+            transports: ['internal']
+          }],
+          userVerification: 'required',
+          timeout: 60000
+        }
+      }).then(function(assertion) {
+        if (assertion) {
+          enviarLoginParaGas(salvo);
+        }
+      }).catch(function() {
+        document.getElementById('bioMsgErro').textContent = 'Biometria não validada. Tente novamente ou use sua senha.';
+      });
+    }
+
+    function cadastrarBiometriaDispositivo() {
+      var salvo = lerAcessoSalvo();
+      if (!salvo || !salvo.re) return;
+
+      var challenge = new Uint8Array(32);
+      crypto.getRandomValues(challenge);
+      var userId = new TextEncoder().encode(salvo.re);
+
+      navigator.credentials.create({
+        publicKey: {
+          challenge: challenge,
+          rp: {
+            name: 'Sistema de Escalas - 20º BPM/M',
+            id: window.location.hostname
+          },
+          user: {
+            id: userId,
+            name: salvo.re,
+            displayName: salvo.nome || salvo.re
+          },
+          pubKeyCredParams: [
+            { type: 'public-key', alg: -7 },
+            { type: 'public-key', alg: -257 }
+          ],
+          authenticatorSelection: {
+            authenticatorAttachment: 'platform',
+            userVerification: 'required',
+            residentKey: 'preferred'
+          },
+          timeout: 60000,
+          attestation: 'none'
+        }
+      }).then(function(cred) {
+        if (cred && cred.rawId) {
+          salvo.credId = bufferParaBase64(cred.rawId);
+          gravarAcessoSalvo(salvo);
+          fecharBarraBiometria();
+          if (document.getElementById('overlay-biometria').style.display === 'flex') {
+            mostrarOverlayAcessoRapido();
+            document.getElementById('bioMsgErro').style.color = '#16a34a';
+            document.getElementById('bioMsgErro').textContent = 'Biometria ativada com sucesso!';
+          }
+        }
+      }).catch(function() {
+        fecharBarraBiometria();
+      });
+    }
+
+    function fecharBarraBiometria() {
+      document.getElementById('barra-ativar-bio').style.display = 'none';
+    }
+
+    function usarSenhaManual() {
+      document.getElementById('overlay-biometria').style.display = 'none';
+    }
+
+    function esquecerAcessoSalvo() {
+      removerAcessoSalvo();
+      fecharBarraBiometria();
+      document.getElementById('overlay-biometria').style.display = 'none';
+    }
+
+    window.addEventListener('message', function(event) {
+      var orig = String(event.origin || '');
+      if (!orig.endsWith('.googleusercontent.com') && !orig.endsWith('.google.com')) return;
+
+      var data = event.data || {};
+      if (data.tipo === 'ESCALAS_PRONTO_LOGIN') {
+        janelaGas = event.source;
+        origemGas = orig;
+        if (loginPendente) {
+          janelaGas.postMessage(loginPendente, origemGas);
+          loginPendente = null;
+        }
+      } else if (data.tipo === 'ESCALAS_SALVAR_CREDENCIAL' && data.re && data.senha) {
+        var anterior = lerAcessoSalvo();
+        var mesmoUsuario = anterior && anterior.re === data.re;
+        var novoReg = {
+          re: data.re,
+          s: codificarUtf8(data.senha),
+          nome: data.nome || data.re,
+          credId: mesmoUsuario ? (anterior.credId || null) : null
+        };
+        gravarAcessoSalvo(novoReg);
+
+        if (!novoReg.credId && suportaBioPlataforma) {
+          document.getElementById('barra-ativar-bio').style.display = 'block';
+        }
+      } else if (data.tipo === 'ESCALAS_LOGIN_FALHOU') {
+        document.getElementById('overlay-biometria').style.display = 'none';
+      } else if (data.tipo === 'ESCALAS_LOGOUT') {
+        fecharBarraBiometria();
+      }
+    });
+
+    verificarSuporteBiometria().then(function(ok) {
+      suportaBioPlataforma = ok;
+      mostrarOverlayAcessoRapido();
+    });
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function() {
