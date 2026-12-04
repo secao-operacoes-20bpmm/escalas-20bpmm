@@ -280,21 +280,25 @@
       return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function() { return false; });
     }
 
-    function mostrarOverlayAcessoRapido() {
+function mostrarOverlayAcessoRapido() {
       var salvo = lerAcessoSalvo();
       if (!salvo || !salvo.re || !salvo.s) return;
 
       document.getElementById('bioNomeUsuario').textContent = salvo.nome || salvo.re;
-      document.getElementById('bioMsgErro').textContent = '';
+      var elMsg = document.getElementById('bioMsgErro');
+      elMsg.style.color = '#dc2626';
+      elMsg.textContent = '';
 
       var txtBtn = document.getElementById('txtBtnEntrarRapido');
       var btnAtivar = document.getElementById('btnAtivarBioNoCard');
+      var bioAtiva = Boolean(salvo.credId && salvo.bioVersao === 2);
 
-      if (salvo.credId) {
+      if (bioAtiva) {
         txtBtn.textContent = 'Entrar com Biometria';
         btnAtivar.style.display = 'none';
       } else {
         txtBtn.textContent = 'Entrar sem digitar senha';
+        btnAtivar.textContent = 'Ativar Digital / Face ID';
         btnAtivar.style.display = suportaBioPlataforma ? 'block' : 'none';
       }
 
@@ -323,12 +327,15 @@
         return;
       }
 
-      if (!salvo.credId) {
+      if (!salvo.credId || salvo.bioVersao !== 2) {
         enviarLoginParaGas(salvo);
         return;
       }
 
-      document.getElementById('bioMsgErro').textContent = '';
+      var elMsg = document.getElementById('bioMsgErro');
+      elMsg.style.color = '#dc2626';
+      elMsg.textContent = '';
+
       var challenge = new Uint8Array(32);
       crypto.getRandomValues(challenge);
 
@@ -336,11 +343,6 @@
         publicKey: {
           challenge: challenge,
           rpId: window.location.hostname,
-          allowCredentials: [{
-            type: 'public-key',
-            id: base64ParaBuffer(salvo.credId),
-            transports: ['internal']
-          }],
           userVerification: 'required',
           timeout: 60000
         }
@@ -349,7 +351,12 @@
           enviarLoginParaGas(salvo);
         }
       }).catch(function() {
-        document.getElementById('bioMsgErro').textContent = 'Biometria não validada. Tente novamente ou use sua senha.';
+        elMsg.textContent = 'Biometria não validada. Tente novamente, recadastre abaixo ou use sua senha.';
+        var btnAtivar = document.getElementById('btnAtivarBioNoCard');
+        if (btnAtivar && suportaBioPlataforma) {
+          btnAtivar.textContent = 'Recadastrar Biometria';
+          btnAtivar.style.display = 'block';
+        }
       });
     }
 
@@ -379,8 +386,9 @@
           ],
           authenticatorSelection: {
             authenticatorAttachment: 'platform',
-            userVerification: 'required',
-            residentKey: 'preferred'
+            residentKey: 'required',
+            requireResidentKey: true,
+            userVerification: 'required'
           },
           timeout: 60000,
           attestation: 'none'
@@ -388,16 +396,23 @@
       }).then(function(cred) {
         if (cred && cred.rawId) {
           salvo.credId = bufferParaBase64(cred.rawId);
+          salvo.bioVersao = 2;
           gravarAcessoSalvo(salvo);
           fecharBarraBiometria();
           if (document.getElementById('overlay-biometria').style.display === 'flex') {
             mostrarOverlayAcessoRapido();
-            document.getElementById('bioMsgErro').style.color = '#16a34a';
-            document.getElementById('bioMsgErro').textContent = 'Biometria ativada com sucesso!';
+            var elMsg = document.getElementById('bioMsgErro');
+            elMsg.style.color = '#16a34a';
+            elMsg.textContent = 'Biometria ativada com sucesso!';
           }
         }
       }).catch(function() {
         fecharBarraBiometria();
+        var elMsg = document.getElementById('bioMsgErro');
+        if (elMsg) {
+          elMsg.style.color = '#dc2626';
+          elMsg.textContent = 'Não foi possível salvar a chave de acesso neste aparelho.';
+        }
       });
     }
 
@@ -427,18 +442,19 @@
           janelaGas.postMessage(loginPendente, origemGas);
           loginPendente = null;
         }
-      } else if (data.tipo === 'ESCALAS_SALVAR_CREDENCIAL' && data.re && data.senha) {
+} else if (data.tipo === 'ESCALAS_SALVAR_CREDENCIAL' && data.re && data.senha) {
         var anterior = lerAcessoSalvo();
         var mesmoUsuario = anterior && anterior.re === data.re;
         var novoReg = {
           re: data.re,
           s: codificarUtf8(data.senha),
           nome: data.nome || data.re,
-          credId: mesmoUsuario ? (anterior.credId || null) : null
+          credId: mesmoUsuario ? (anterior.credId || null) : null,
+          bioVersao: mesmoUsuario ? (anterior.bioVersao || 0) : 0
         };
         gravarAcessoSalvo(novoReg);
 
-        if (!novoReg.credId && suportaBioPlataforma) {
+        if ((!novoReg.credId || novoReg.bioVersao !== 2) && suportaBioPlataforma) {
           document.getElementById('barra-ativar-bio').style.display = 'block';
         }
       } else if (data.tipo === 'ESCALAS_LOGIN_FALHOU') {
